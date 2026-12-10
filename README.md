@@ -21,7 +21,7 @@ npm run build
 npm run preview
 ```
 
-`dist/` klasörü statiktir. Netlify, Cloudflare Pages, GitHub Pages veya herhangi bir dosya sunucusunda yayınlanabilir. Ortam değişkeni gerekmez.
+`dist/` klasörü statiktir ve site kökü için derlenir (`base: "/"`). Cloudflare Pages’e `peykrun.pages.dev` olarak yüklenebilir. Ortam değişkeni gerekmez. PDF fontları `/fonts/` altından okunur.
 
 ## Kitaplardan gelen kurallar
 

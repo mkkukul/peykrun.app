@@ -22,7 +22,7 @@ let cached: FontFiles | null = null;
 
 export async function loadBrowserFonts(): Promise<FontFiles> {
   if (cached) return cached;
-  const base = import.meta.env.BASE_URL || "./";
+  const base = import.meta.env.BASE_URL || "/";
   const [regular, bold] = await Promise.all([
     fetch(`${base}fonts/NotoSans-Regular.ttf`).then((res) => res.arrayBuffer()),
     fetch(`${base}fonts/NotoSans-Bold.ttf`).then((res) => res.arrayBuffer()),
