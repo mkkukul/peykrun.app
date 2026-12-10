@@ -1,6 +1,6 @@
-# Kukul Hoca Koşu Programı
+# Peykrun
 
-5K'dan ultraya, tek formdan hafta hafta koşu planı. Hesap tarayıcıda yapılır; PDF de tarayıcıda üretilir. Sunucu veya yapay zekâ API'si yoktur.
+Kemal Kukul'un yöntemiyle kişisel koşu programı. 5K'dan ultraya, tek formdan hafta hafta plan. Hesap tarayıcıda yapılır; PDF de tarayıcıda üretilir. Sunucu veya yapay zekâ API'si yoktur.
 
 Yöntemin omurgası Kemal Kukul'un *Ultra Başarılar Ne İster?* ve *Ultra Yorgunlukları Sevmek* kitaplarındadır. Kitaplarda sayı olmayan yerler arayüzde kitap kuralı gibi gösterilmez. Ayrım, sitedeki Hakkında bölümünde ve aşağıda durur.
 
@@ -41,7 +41,7 @@ npm run preview
 
 ## Kitaplarda olmayan varsayılanlar
 
-Bunlar Kukul Hoca'ya ait tempo tablosu veya hacim listesi değildir:
+Bunlar Kemal Kukul'un kitaplarından alınmış tempo tablosu veya hacim listesi değildir:
 
 - Dakika/km için Riegel ve RPE.
 - Seviye × mesafe pik kilometre tablosu (21K 35–65, 42K 50–90, 50K 60–100, 100K+ 80–130 ve kısa mesafelere ölçek).

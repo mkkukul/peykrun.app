@@ -33,7 +33,7 @@ export const KITAP = {
 
 /**
  * Gaps the books do not quantify. The UI must not present these as quotations
- * from Kukul Hoca's books.
+ * from Kemal Kukul's books.
  */
 export const VARSAYILAN = {
   kaynakDisi: true as const,

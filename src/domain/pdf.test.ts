@@ -42,7 +42,7 @@ describe("PDF", () => {
     expect(latin.startsWith("%PDF")).toBe(true);
     expect(latin).toContain("NotoSans");
     const text = decodePdfText(latin);
-    for (const word of ["Çağrı", "Öğüt", "ısınma", "Güç", "Çarşamba", "Kukul"]) {
+    for (const word of ["Peykrun", "Çağrı", "Öğüt", "ısınma", "Güç", "Çarşamba", "Kukul"]) {
       expect(text, word).toContain(word);
     }
     expect(doc.getNumberOfPages()).toBeGreaterThan(8);

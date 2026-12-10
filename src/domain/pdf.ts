@@ -11,11 +11,12 @@ export interface FontFiles {
 
 type Doc = jsPDF & { lastAutoTable?: { finalY: number } };
 
-const INK: [number, number, number] = [20, 36, 27];
-const FOREST: [number, number, number] = [16, 48, 32];
-const LIME: [number, number, number] = [226, 245, 106];
-const CLAY: [number, number, number] = [176, 84, 42];
-const PAPER: [number, number, number] = [250, 247, 240];
+const INK: [number, number, number] = [16, 32, 58];
+const NAVY: [number, number, number] = [11, 60, 140];
+const DEEP: [number, number, number] = [10, 42, 102];
+const ORANGE: [number, number, number] = [245, 124, 0];
+const ORANGE_INK: [number, number, number] = [154, 78, 0];
+const PAPER: [number, number, number] = [244, 247, 251];
 
 let cached: FontFiles | null = null;
 
@@ -53,20 +54,23 @@ export function buildPdf(plan: Plan, fonts: FontFiles, compress = true): jsPDF {
 }
 
 function cover(doc: Doc, plan: Plan) {
-  doc.setFillColor(...FOREST);
-  doc.rect(0, 0, 210, 46, "F");
-  doc.setFillColor(...LIME);
-  doc.rect(0, 46, 210, 2.2, "F");
-  doc.setTextColor(...LIME);
+  doc.setFillColor(...DEEP);
+  doc.rect(0, 0, 210, 48, "F");
+  doc.setFillColor(...ORANGE);
+  doc.rect(0, 48, 210, 2.4, "F");
   doc.setFont("NotoSans", "bold");
-  doc.setFontSize(13);
-  doc.text("KUKUL HOCA", 14, 16);
+  doc.setFontSize(22);
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(26);
-  doc.text("Koşu Programı", 14, 30);
+  doc.text("Peyk", 14, 20);
+  const peykWidth = doc.getTextWidth("Peyk");
+  doc.setTextColor(...ORANGE);
+  doc.text("run", 14 + peykWidth, 20);
+  doc.setTextColor(255, 255, 255);
   doc.setFont("NotoSans", "normal");
   doc.setFontSize(11);
-  doc.text(plan.ad, 14, 39);
+  doc.text("Kemal Kukul'un yöntemiyle kişisel koşu programı", 14, 30);
+  doc.setFontSize(13);
+  doc.text(plan.ad, 14, 40);
 
   doc.setTextColor(...INK);
   let y = 58;
@@ -109,7 +113,7 @@ function cover(doc: Doc, plan: Plan) {
       }
       doc.setFillColor(255, 244, 232);
       doc.roundedRect(14, y, 182, h, 1.5, 1.5, "F");
-      doc.setFillColor(...CLAY);
+      doc.setFillColor(...ORANGE);
       doc.rect(14, y, 1.6, h, "F");
       doc.setFont("NotoSans", "normal");
       doc.setFontSize(9);
@@ -123,7 +127,7 @@ function cover(doc: Doc, plan: Plan) {
   const note = doc.splitTextToSize(plan.ekler.yontemNotu, 182);
   doc.setFont("NotoSans", "normal");
   doc.setFontSize(9);
-  doc.setTextColor(70, 80, 72);
+  doc.setTextColor(78, 92, 115);
   doc.text(note, 14, y);
 }
 
@@ -142,7 +146,7 @@ function summary(doc: Doc, plan: Plan) {
       week.odak,
     ]),
     styles: { font: "NotoSans", fontSize: 8, textColor: INK, cellPadding: 1.5 },
-    headStyles: { fillColor: FOREST, textColor: 255, fontStyle: "bold" },
+    headStyles: { fillColor: NAVY, textColor: 255, fontStyle: "bold" },
     alternateRowStyles: { fillColor: PAPER },
     margin: { left: 14, right: 14, bottom: 16 },
   });
@@ -151,7 +155,7 @@ function summary(doc: Doc, plan: Plan) {
   if (y < 250) {
     doc.setFont("NotoSans", "normal");
     doc.setFontSize(9);
-    doc.setTextColor(70, 80, 72);
+    doc.setTextColor(78, 92, 115);
     const paceLines = [
       "Tempo dili: " + plan.pace.kitapNotu,
       ...plan.pace.satirlar.map((s) => `${s.ad}: ${s.deger}`),
@@ -169,9 +173,11 @@ function summary(doc: Doc, plan: Plan) {
 
 function weekPage(doc: Doc, plan: Plan, week: Hafta) {
   doc.addPage();
-  doc.setFillColor(...FOREST);
+  doc.setFillColor(...DEEP);
   doc.rect(0, 0, 210, 16, "F");
-  doc.setTextColor(...LIME);
+  doc.setFillColor(...ORANGE);
+  doc.rect(0, 16, 210, 1.2, "F");
+  doc.setTextColor(255, 255, 255);
   doc.setFont("NotoSans", "bold");
   doc.setFontSize(12);
   doc.text(`Hafta ${week.no}  ·  ${week.odak}`, 14, 10.5);
@@ -182,7 +188,7 @@ function weekPage(doc: Doc, plan: Plan, week: Hafta) {
   doc.text(doc.splitTextToSize(sub, 182), 14, 22);
   let y = 32;
   if (week.toparlanma || week.taper) {
-    doc.setTextColor(...CLAY);
+    doc.setTextColor(...ORANGE_INK);
     doc.text(week.taper ? "Yarışa iniş: mesafe azalır." : "Toparlanma: mesafe bilinçli olarak düşük.", 14, y);
     y += 5;
     doc.setTextColor(...INK);
@@ -205,7 +211,7 @@ function weekPage(doc: Doc, plan: Plan, week: Hafta) {
       seans.notlar,
     ]),
     styles: { font: "NotoSans", fontSize: 7.5, textColor: INK, cellPadding: 1.6, valign: "top" },
-    headStyles: { fillColor: FOREST, textColor: 255, fontStyle: "bold" },
+    headStyles: { fillColor: NAVY, textColor: 255, fontStyle: "bold" },
     columnStyles: {
       0: { cellWidth: 24 },
       1: { cellWidth: 28 },
@@ -286,8 +292,8 @@ function stamp(doc: Doc) {
     doc.setPage(i);
     doc.setFont("NotoSans", "normal");
     doc.setFontSize(7.5);
-    doc.setTextColor(110, 120, 112);
-    doc.text("Kukul Hoca Koşu Programı  ·  Ağrı ve sakatlıkta dinlen, uzmana danış. Tıbbi tavsiye değildir.", 14, 292);
+    doc.setTextColor(90, 104, 128);
+    doc.text("Peykrun  ·  Ağrı ve sakatlıkta dinlen, uzmana danış. Tıbbi tavsiye değildir.", 14, 292);
     doc.text(`${i} / ${pages}`, 196, 292, { align: "right" });
   }
 }
@@ -312,7 +318,7 @@ function fileName(plan: Plan): string {
     .toLocaleLowerCase("tr")
     .replace(/[^a-z0-9çğıöşüı]+/gi, "-")
     .replace(/^-|-$/g, "");
-  return `kukul-hoca-${slug || "program"}.pdf`;
+  return `Peykrun-${slug || "program"}-plan.pdf`;
 }
 
 function bufferToBase64(buffer: ArrayBuffer): string {

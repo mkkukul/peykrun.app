@@ -43,8 +43,10 @@ export function App() {
     <>
       <header className="top">
         <a className="brand" href="#basla">
-          <span className="mark">KH</span>
-          Kukul Hoca
+          <img className="brand-logo" src={`${import.meta.env.BASE_URL}brand/peykrun-header.png`} alt="" width="44" height="44" />
+          <span className="wordmark">
+            Peyk<span>run</span>
+          </span>
         </a>
         <nav>
           <a href="#basla">Program</a>
@@ -56,9 +58,11 @@ export function App() {
         <section className="hero">
           <div>
             <p className="eyebrow">5K'dan ultraya</p>
-            <h1>Kukul Hoca Koşu Programı</h1>
+            <h1>
+              Peyk<span className="run">run</span>
+            </h1>
             <p className="lede">
-              Tek form. Hafta hafta kişiselleştirilmiş koşu planı. Sohbet yok, bekleme yok: doldur, programın ekranda açılsın, PDF olarak indir.
+              Kemal Kukul'un yöntemiyle kişisel koşu programı. Tek form, hafta hafta plan: doldur, ekranda gör, PDF olarak indir.
             </p>
           </div>
           <Elevation />
@@ -70,8 +74,10 @@ export function App() {
       </main>
 
       <footer className="foot">
-        <strong>Kukul Hoca</strong>
-        <span>Kemal Kukul · Ultra Başarılar Ne İster? · Ultra Yorgunlukları Sevmek</span>
+        <strong>
+          Peyk<span className="run">run</span>
+        </strong>
+        <span>Kemal Kukul'un yöntemiyle · Ultra Başarılar Ne İster? · Ultra Yorgunlukları Sevmek</span>
       </footer>
     </>
   );

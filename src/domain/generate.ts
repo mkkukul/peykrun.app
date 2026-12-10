@@ -391,7 +391,7 @@ function buildEkler(input: AthleteInput, altitude: boolean): Ekler {
       "Yarış haftasında uyku, ayakkabı ve beslenme notunu da düş.",
     ],
     sorumluluk: [
-      "Bu program Kemal Kukul'un kitaplarındaki antrenman ilkelerinden türetilmiş bir şablondur. Kişisel antrenörün veya hekimin yerini tutmaz.",
+      "Peykrun, Kemal Kukul'un kitaplarındaki antrenman ilkelerinden türetilmiş bir şablondur. Kişisel antrenörün veya hekimin yerini tutmaz.",
       "Kopya bir elit program değildir; seviyen, süren ve parkurun kadar kişiselleştirilir.",
       "50 yaş üzeri veya kronik rahatsızlığı olanlar başlamadan önce doktor onayı almalıdır.",
       "Ağrı ve sakatlıkta dinlen, uzmana danış. Yarışa çıkmak senin kararındır.",
