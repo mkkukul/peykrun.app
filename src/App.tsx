@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { About } from "./components/About";
 import { FormPanel } from "./components/FormPanel";
+import { LegalGate } from "./components/LegalGate";
+import { LegalPage } from "./components/LegalPage";
 import { PlanView } from "./components/PlanView";
 import { ToolsPanel } from "./components/ToolsPanel";
 import { calendarToday } from "./domain/dates";
@@ -12,6 +14,7 @@ import { bosItra, clearKayit, loadKayit, saveKayit } from "./domain/storage";
 import type { DefterSatir, FormValues, GecmisYaris, ItraProfil, Plan } from "./domain/types";
 import type { StravaKosu } from "./domain/strava";
 import { emptyForm, validate, type FieldErrors } from "./domain/validate";
+import { loadConsent, needsGate, type LegalConsent } from "./legal/legalText";
 
 export function App() {
   const [form, setForm] = useState<FormValues>(emptyForm);
@@ -24,6 +27,11 @@ export function App() {
   const [savedAt, setSavedAt] = useState("");
   const [ready, setReady] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">(() => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"));
+  const path = usePathname();
+  const legalPage = path === "/yasal";
+  const [consent, setConsent] = useState<LegalConsent | null>(() => loadConsent(safeStorage()));
+  const gateOpen = needsGate(consent);
+  const shellRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const token = shareTokenFromHash(location.hash);
@@ -54,6 +62,13 @@ export function App() {
     setTheme(dark ? "dark" : "light");
     setReady(true);
   }, []);
+
+  useEffect(() => {
+    const node = shellRef.current;
+    if (!node) return;
+    if (gateOpen) node.setAttribute("inert", "");
+    else node.removeAttribute("inert");
+  }, [gateOpen]);
 
   useEffect(() => {
     if (!ready) return;
@@ -149,19 +164,24 @@ export function App() {
     });
   }
 
+  const programHref = legalPage ? "/#basla" : "#basla";
+  const toolsHref = legalPage ? "/#araclar" : "#araclar";
+  const aboutHref = legalPage ? "/#hakkinda" : "#hakkinda";
+
   return (
     <>
+      <div ref={shellRef} aria-hidden={gateOpen || undefined}>
       <header className="top">
-        <a className="brand" href="#basla">
+        <a className="brand" href={legalPage ? "/" : "#basla"}>
           <img className="brand-logo" src={`${import.meta.env.BASE_URL}brand/peykrun-header.png`} alt="" width="44" height="44" />
           <span className="wordmark">
             Peyk<span>run</span>
           </span>
         </a>
         <nav>
-          <a href="#basla">Program</a>
-          <a href="#araclar">Araçlar</a>
-          <a href="#hakkinda">Hakkında</a>
+          <a href={programHref}>Program</a>
+          <a href={toolsHref}>Araçlar</a>
+          <a href={aboutHref}>Hakkında</a>
           <button type="button" className="theme-btn" data-testid="theme-toggle" onClick={toggleTheme}>
             {theme === "dark" ? "Aydınlık" : "Koyu"}
           </button>
@@ -169,6 +189,10 @@ export function App() {
       </header>
 
       <main>
+        {legalPage ? (
+          <LegalPage consent={consent} />
+        ) : (
+        <>
         <section className="hero">
           <div>
             <p className="eyebrow">5K'dan ultraya</p>
@@ -211,6 +235,8 @@ export function App() {
         )}
         <ToolsPanel plan={plan} onStrava={importStrava} />
         <About />
+        </>
+        )}
       </main>
 
       <footer className="foot">
@@ -218,9 +244,37 @@ export function App() {
           Peyk<span className="run">run</span>
         </strong>
         <span>Kemal Kukul'un yöntemiyle · Ultra Başarılar Ne İster? · Ultra Yorgunlukları Sevmek</span>
+        <a href="/yasal" aria-current={legalPage ? "page" : undefined}>
+          Yasal
+        </a>
       </footer>
+      </div>
+      {gateOpen && <LegalGate onAccept={setConsent} />}
     </>
   );
+}
+
+function usePathname() {
+  const [path, setPath] = useState(() => normalizePath(window.location.pathname));
+  useEffect(() => {
+    const sync = () => setPath(normalizePath(window.location.pathname));
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  return path;
+}
+
+function normalizePath(path: string) {
+  const trimmed = path.replace(/\/+$/, "");
+  return trimmed || "/";
+}
+
+function safeStorage(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
 }
 
 function applyTheme(next: "light" | "dark") {
