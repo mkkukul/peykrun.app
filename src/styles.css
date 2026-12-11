@@ -78,10 +78,10 @@ legend { font-family: "Barlow Condensed", sans-serif; font-size: 28px; margin-bo
 .field small, .fine { color: var(--muted); font-size: 12px; }
 .field em { color: #9d2f16; font-style: normal; font-size: 13px; }
 .field.bad input, .field.bad select { border-color: #c4502e; background: #fff7f3; }
-input, select {
+input, select, textarea {
   width: 100%;
   border: 1px solid var(--line);
-  background: white;
+  background: var(--card);
   border-radius: 12px;
   padding: 12px 12px;
   min-height: 48px;
@@ -288,4 +288,61 @@ summary { cursor: pointer; font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) {
   .runner, .trail-fill, .clock-svg .hand, .step-bar span { transition: none; }
+}
+
+.top nav { flex-wrap: wrap; align-items: center; }
+.theme-btn { background: transparent; color: white; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; padding: 6px 12px; min-height: 36px; cursor: pointer; }
+.share-bar, .submit-row, .session-tools, .feel { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.share-bar { margin: 12px 0; }
+.session-tools { margin-top: 8px; }
+.session-tools a, .video-list a { color: var(--forest); }
+.session-tools .ghost, .feel .ghost { min-height: 36px; padding: 6px 10px; }
+.feel .on, .ghost.on { background: var(--deep); color: white; }
+.check { display: flex; gap: 8px; align-items: center; font-weight: 650; }
+.check input { width: auto; min-height: 0; }
+.why { margin-top: 6px; }
+.adapt-notice { background: var(--warn); border-left: 4px solid var(--clay); border-radius: 12px; padding: 12px; margin: 12px 0; }
+.adapt-notice ul { margin: 8px 0 0; padding-left: 18px; }
+.compare-col { flex: 1 0 18px; min-width: 18px; display: flex; flex-direction: column; align-items: center; }
+.week-chart .bar.done { background: #1f7a4d; }
+.video-list { list-style: none; padding: 0; display: grid; gap: 12px; }
+.video-list li, .itra-box { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.video-list iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; }
+.tools h3 { margin-top: 22px; }
+a.go { display: inline-flex; align-items: center; text-decoration: none; color: #0a2a66; }
+.go { color: #0a2a66; }
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; }
+.log-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.log-table th, .log-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: 14px; }
+html[data-theme="dark"] {
+  --ink: #e8eef8;
+  --muted: #b6c3d6;
+  --forest: #9ec0ff;
+  --deep: #1d4f9c;
+  --sand: #0b1220;
+  --paper: #101a2c;
+  --card: #152238;
+  --line: #2c415f;
+  --warn: #3a2a16;
+  --orange-ink: #ffc27a;
+  color-scheme: dark;
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] .session,
+html[data-theme="dark"] .zone-legend li,
+html[data-theme="dark"] .pace-zones li,
+html[data-theme="dark"] .past-list li,
+html[data-theme="dark"] .week-chart button,
+html[data-theme="dark"] .choice,
+html[data-theme="dark"] .race-btn,
+html[data-theme="dark"] .clock-svg { background: var(--card); color: var(--ink); }
+html[data-theme="dark"] .today-card,
+html[data-theme="dark"] .stats div,
+html[data-theme="dark"] .disclaimer { color: white; }
+@media print {
+  body * { visibility: hidden; }
+  #defter-yazdir, #defter-yazdir * { visibility: visible; }
+  #defter-yazdir { position: absolute; left: 0; top: 0; width: 100%; background: white; color: black; }
+  .no-print { display: none !important; }
 }

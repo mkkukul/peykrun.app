@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { addDays, calendarToday, formatISODate } from "../domain/dates";
 import type { CourseStats } from "../domain/gpx";
 import { GUN_ADLARI } from "../domain/constants";
-import type { FormValues, GecmisYaris } from "../domain/types";
+import type { FormValues, GecmisYaris, ItraProfil } from "../domain/types";
 import { validate, type FieldErrors } from "../domain/validate";
 import { ClockDuration } from "./anim/ClockDuration";
 import { MountainGain } from "./anim/MountainGain";
@@ -33,6 +33,8 @@ interface Props {
   onPatch: (partial: Partial<FormValues>) => void;
   onErrors: (errors: FieldErrors) => void;
   onGecmis: (races: GecmisYaris[]) => void;
+  itra: ItraProfil;
+  onItra: (profil: ItraProfil) => void;
   onParkur: (course: CourseStats | null) => void;
   onSubmit: (event: FormEvent) => void;
   onReset: () => void;
@@ -266,7 +268,7 @@ function StepRace({
   );
 }
 
-function StepNow({ form, errors, gecmis, onChange, onGecmis }: Props) {
+function StepNow({ form, errors, gecmis, itra, onChange, onGecmis, onItra }: Props) {
   return (
     <div>
       <fieldset>
@@ -301,7 +303,7 @@ function StepNow({ form, errors, gecmis, onChange, onGecmis }: Props) {
           />
         </div>
       </fieldset>
-      <PastRaces races={gecmis} onChange={onGecmis} />
+      <PastRaces races={gecmis} itra={itra} onChange={onGecmis} onItra={onItra} />
     </div>
   );
 }

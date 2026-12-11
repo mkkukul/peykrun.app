@@ -53,6 +53,21 @@ Bunlar Kemal Kukul'un kitaplarından alınmış tempo tablosu veya hacim listesi
 - Haftalık irtifa kazanımı hedefi.
 - 50 yaş üstü veya sağlık notunda hacmi yaklaşık %20 düşürmek.
 
+## Telefon, takvim ve çevrimdışı
+
+Üretim derlemesi bir manifest ve servis worker taşır. Site bir kez açıldıktan sonra telefona eklenebilir ve önceden açılmış sayfalar çevrimdışı durur. Program `.ics` dosyasıyla takvime gider; her seansın Google Takvim bağlantısı vardır. Garmin, Apple ve Coros için önce bu takvim kullanılır. Seans kartındaki TCX dosyası Garmin Connect antrenman içe aktarması içindir, koordinat uydurmaz.
+
+## Strava
+
+Buton, `public/strava.json` içinde hem `workerUrl` hem `clientId` dolu olana kadar **Yakında** kalır. Gizli anahtar sitede durmaz. Kurulum adımları `strava-worker/README.md` içindedir. Kısaca:
+
+1. Cloudflare'de bu klasörü `npx wrangler deploy` ile yayınla. Vercel Hobby bu iş için kullanılmaz.
+2. [Strava API başvurusu](https://www.strava.com/settings/api) aç. Authorization Callback Domain yalnızca worker'ın hostu olsun (`*.workers.dev`).
+3. `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` ve `ALLOWED_ORIGIN` değerlerini `npx wrangler secret put` ile worker'a yaz. `ALLOWED_ORIGIN` sitenin adresi, örneğin `https://peykrun.vercel.app`.
+4. `public/strava.json` dosyasına worker adresini ve sayısal Client ID'yi yaz, siteyi yeniden derle.
+
+ITRA sayfası çekilmez. Koşucu profil bağlantısını ve performans puanını kendisi yapıştırır.
+
 ## Test
 
 ```bash

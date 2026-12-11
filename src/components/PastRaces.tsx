@@ -1,23 +1,26 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { itraProfilTemiz, itraUrlGecerli } from "../domain/itra";
 import { formatSure } from "../domain/paces";
 import { parseDecimal, parseSure } from "../domain/time";
-import type { GecmisYaris } from "../domain/types";
+import type { GecmisYaris, ItraProfil } from "../domain/types";
 import { ClockDuration } from "./anim/ClockDuration";
 import { MountainGain } from "./anim/MountainGain";
 import { TrailDistance } from "./anim/TrailDistance";
 
 interface Props {
   races: GecmisYaris[];
+  itra: ItraProfil;
   onChange: (races: GecmisYaris[]) => void;
+  onItra: (profil: ItraProfil) => void;
 }
 
-export function PastRaces({ races, onChange }: Props) {
+export function PastRaces({ races, itra, onChange, onItra }: Props) {
   const [ad, setAd] = useState("");
   const [tarih, setTarih] = useState("");
   const [mesafe, setMesafe] = useState("");
   const [dPlus, setDPlus] = useState("");
   const [sure, setSure] = useState("");
-  const [itra, setItra] = useState("");
+  const [puan, setPuan] = useState("");
   const [error, setError] = useState("");
 
   function add() {
@@ -53,8 +56,8 @@ export function PastRaces({ races, onChange }: Props) {
       climb = Math.round(n);
     }
     let index: number | null = null;
-    if (itra.trim()) {
-      const n = Number(itra);
+    if (puan.trim()) {
+      const n = Number(puan);
       if (!Number.isInteger(n) || n < 0 || n > 1000) {
         setError("ITRA puanı 0 ile 1000 arasında tam sayı olsun. Boş da bırakabilirsin.");
         return;
@@ -76,13 +79,14 @@ export function PastRaces({ races, onChange }: Props) {
     setMesafe("");
     setDPlus("");
     setSure("");
-    setItra("");
+    setPuan("");
     setError("");
   }
 
   return (
     <section className="past" id="gecmis">
       <h3>Geçmiş yarışlarım</h3>
+      <ItraFields itra={itra} onItra={onItra} />
       <p>
         Ad, tarih, mesafe, D+, bitiş süresi ve istersen ITRA puanını kendin yaz. Bu liste seviye ve tempo tahminine girer. ITRA
         sitesinden otomatik çekilmez.
@@ -101,7 +105,7 @@ export function PastRaces({ races, onChange }: Props) {
         <ClockDuration id="gecmis-sure" label="Bitiş süresi" value={sure} onChange={setSure} km={parseDecimal(mesafe)} compact hint="55:00 veya 5:30:00" />
         <label className="field">
           <span>ITRA puanı</span>
-          <input inputMode="numeric" value={itra} placeholder="isteğe bağlı" onChange={(event) => setItra(event.target.value.replace(/[^\d]/g, "").slice(0, 4))} />
+          <input inputMode="numeric" value={puan} placeholder="isteğe bağlı" onChange={(event) => setPuan(event.target.value.replace(/[^\d]/g, "").slice(0, 4))} />
           <small>Puan saklanır ve listede görünür. Tempo formülüne katılmaz; seviye mesafe ve süreye göre kurulur.</small>
         </label>
       </div>
@@ -132,6 +136,60 @@ export function PastRaces({ races, onChange }: Props) {
         </ul>
       )}
     </section>
+  );
+}
+
+function ItraFields({ itra, onItra }: { itra: ItraProfil; onItra: (profil: ItraProfil) => void }) {
+  const [url, setUrl] = useState(itra.url);
+  const [puan, setPuan] = useState(itra.puan == null ? "" : String(itra.puan));
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setUrl(itra.url);
+    setPuan(itra.puan == null ? "" : String(itra.puan));
+  }, [itra.url, itra.puan]);
+
+  function commit(nextUrl: string, nextPuan: string) {
+    const result = itraProfilTemiz(nextUrl, nextPuan);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setError("");
+    onItra(result.value);
+  }
+
+  return (
+    <div className="itra-box" data-testid="itra-profile">
+      <div className="grid">
+        <label className="field">
+          <span>ITRA profil bağlantın</span>
+          <input
+            value={url}
+            placeholder="https://itra.run/..."
+            onChange={(event) => setUrl(event.target.value)}
+            onBlur={() => commit(url, puan)}
+          />
+        </label>
+        <label className="field">
+          <span>ITRA performans puanın</span>
+          <input
+            inputMode="numeric"
+            value={puan}
+            placeholder="elle yaz"
+            onChange={(event) => setPuan(event.target.value.replace(/[^\d]/g, "").slice(0, 4))}
+            onBlur={() => commit(url, puan)}
+          />
+        </label>
+      </div>
+      <p className="fine">Bağlantıyı kendin yapıştırırsın. Sayfa açılmaz, yarışlar çekilmez. Yanındaki puan da elle yazılır ve tempo hesabına girmez.</p>
+      {error ? <p className="form-error">{error}</p> : null}
+      {itraUrlGecerli(itra.url) ? (
+        <a className="go itra-link" href={itra.url} target="_blank" rel="noreferrer">
+          ITRA profilim{itra.puan != null ? ` · ${itra.puan}` : ""}
+        </a>
+      ) : null}
+    </div>
   );
 }
 

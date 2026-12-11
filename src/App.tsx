@@ -2,12 +2,15 @@ import { useEffect, useState, type FormEvent } from "react";
 import { About } from "./components/About";
 import { FormPanel } from "./components/FormPanel";
 import { PlanView } from "./components/PlanView";
+import { ToolsPanel } from "./components/ToolsPanel";
 import { calendarToday } from "./domain/dates";
 import { generatePlan } from "./domain/generate";
 import type { CourseStats } from "./domain/gpx";
 import { applyPastRaces } from "./domain/past";
-import { clearKayit, loadKayit, saveKayit } from "./domain/storage";
-import type { FormValues, GecmisYaris, Plan } from "./domain/types";
+import { decodeShare, shareTokenFromHash } from "./domain/share";
+import { bosItra, clearKayit, loadKayit, saveKayit } from "./domain/storage";
+import type { DefterSatir, FormValues, GecmisYaris, ItraProfil, Plan } from "./domain/types";
+import type { StravaKosu } from "./domain/strava";
 import { emptyForm, validate, type FieldErrors } from "./domain/validate";
 
 export function App() {
@@ -16,31 +19,52 @@ export function App() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [gecmis, setGecmis] = useState<GecmisYaris[]>([]);
   const [parkur, setParkur] = useState<CourseStats | null>(null);
+  const [defter, setDefter] = useState<DefterSatir[]>([]);
+  const [itra, setItra] = useState<ItraProfil>(bosItra());
   const [savedAt, setSavedAt] = useState("");
   const [ready, setReady] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">(() => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"));
 
   useEffect(() => {
-    const saved = loadKayit();
-    if (saved) {
-      setForm(saved.form);
-      setPlan(saved.plan);
-      setGecmis(saved.gecmis);
-      setParkur(saved.parkur);
-      setSavedAt(saved.savedAt);
+    const token = shareTokenFromHash(location.hash);
+    const shared = token ? decodeShare(token) : null;
+    if (shared) {
+      setForm(shared.form);
+      setGecmis(shared.gecmis);
+      setItra(shared.itra);
+      const today = calendarToday();
+      const result = validate(shared.form, today);
+      if (result.value) setPlan(generatePlan(applyPastRaces(result.value, shared.gecmis), { today }));
+      history.replaceState(null, "", location.pathname + location.search);
+    } else {
+      const saved = loadKayit();
+      if (saved) {
+        setForm(saved.form);
+        setPlan(saved.plan);
+        setGecmis(saved.gecmis);
+        setParkur(saved.parkur);
+        setDefter(saved.defter);
+        setItra(saved.itra);
+        setSavedAt(saved.savedAt);
+      }
     }
+    const stored = localStorage.getItem("peykrun.tema");
+    const dark = stored === "dark" || (stored !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    applyTheme(dark ? "dark" : "light");
+    setTheme(dark ? "dark" : "light");
     setReady(true);
   }, []);
 
   useEffect(() => {
     if (!ready) return;
-    const blank = !plan && gecmis.length === 0 && !parkur && sameForm(form, emptyForm());
+    const blank = !plan && gecmis.length === 0 && !parkur && defter.length === 0 && !itra.url && itra.puan == null && sameForm(form, emptyForm());
     if (blank) {
       clearKayit();
       return;
     }
-    saveKayit({ form, plan, gecmis, parkur });
+    saveKayit({ form, plan, gecmis, parkur, defter, itra });
     setSavedAt(new Date().toISOString());
-  }, [ready, form, plan, gecmis, parkur]);
+  }, [ready, form, plan, gecmis, parkur, defter, itra]);
 
   function update<K extends keyof FormValues>(key: K, value: FormValues[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -67,8 +91,44 @@ export function App() {
     setPlan(null);
     setGecmis([]);
     setParkur(null);
+    setDefter([]);
+    setItra(bosItra());
     clearKayit();
     setSavedAt("");
+  }
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    setTheme(next);
+    localStorage.setItem("peykrun.tema", next);
+  }
+
+  function importStrava(runs: StravaKosu[]) {
+    if (!plan) return;
+    setDefter((prev) => {
+      let next = prev.slice();
+      for (const run of runs) {
+        const seans = plan.haftalar.flatMap((week) => week.gunler).find((item) => item.tarih === run.tarih && item.tip !== "dinlenme");
+        if (!seans) continue;
+        const row: DefterSatir = {
+          tarih: seans.tarih,
+          tip: seans.tip,
+          yapildi: true,
+          km: run.km,
+          dPlusM: run.dPlusM,
+          sureDk: run.sureDk,
+          his: null,
+          agri: false,
+          not: run.ad,
+          kaynak: "strava",
+        };
+        const index = next.findIndex((item) => item.tarih === row.tarih && item.tip === row.tip);
+        if (index < 0) next = [...next, row];
+        else next = next.map((item, i) => (i === index ? { ...item, ...row, his: item.his } : item));
+      }
+      return next;
+    });
   }
 
   function onSubmit(event: FormEvent) {
@@ -100,7 +160,11 @@ export function App() {
         </a>
         <nav>
           <a href="#basla">Program</a>
+          <a href="#araclar">Araçlar</a>
           <a href="#hakkinda">Hakkında</a>
+          <button type="button" className="theme-btn" data-testid="theme-toggle" onClick={toggleTheme}>
+            {theme === "dark" ? "Aydınlık" : "Koyu"}
+          </button>
         </nav>
       </header>
 
@@ -129,10 +193,23 @@ export function App() {
           onErrors={setErrors}
           onGecmis={setGecmis}
           onParkur={setParkur}
+          itra={itra}
+          onItra={setItra}
           onSubmit={onSubmit}
           onReset={reset}
         />
-        {plan && <PlanView plan={plan} onEdit={() => document.getElementById("basla")?.scrollIntoView({ behavior: "smooth" })} />}
+        {plan && (
+          <PlanView
+            plan={plan}
+            form={form}
+            gecmis={gecmis}
+            itra={itra}
+            defter={defter}
+            onDefter={setDefter}
+            onEdit={() => document.getElementById("basla")?.scrollIntoView({ behavior: "smooth" })}
+          />
+        )}
+        <ToolsPanel plan={plan} onStrava={importStrava} />
         <About />
       </main>
 
@@ -144,6 +221,12 @@ export function App() {
       </footer>
     </>
   );
+}
+
+function applyTheme(next: "light" | "dark") {
+  document.documentElement.dataset.theme = next;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", next === "dark" ? "#0b1220" : "#0A2A66");
 }
 
 function sameForm(a: FormValues, b: FormValues): boolean {

@@ -1,9 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { trimKm } from "../domain/constants";
-import { formatTrShort } from "../domain/dates";
+import { calendarToday, formatISODate, formatTrShort } from "../domain/dates";
 import { focusWeekIndex, raceCountdown, todaySession } from "../domain/focus";
 import { formatPace, formatSure } from "../domain/paces";
-import type { Plan, Seans, SeansTip } from "../domain/types";
+import { adaptPlan } from "../domain/adapt";
+import { haftaNeden, seansNeden } from "../domain/neden";
+import { downloadText } from "../domain/calendar";
+import { defterBaslik, defterCsv } from "../domain/logExport";
+import { parseActivity } from "../domain/activity";
+import { parseDecimal, parseSure } from "../domain/time";
+import type { DefterSatir, FormValues, GecmisYaris, ItraProfil, Plan, Seans, SeansTip } from "../domain/types";
+import { ShareBar, sessionShare } from "./ShareBar";
 
 const TIP_ETIKET: Record<Seans["tip"], string> = {
   dinlenme: "Dinlenme",
@@ -40,31 +47,54 @@ function zoneOf(tip: SeansTip): ZoneId {
   return "kolay";
 }
 
-export function PlanView({ plan, onEdit }: { plan: Plan; onEdit: () => void }) {
-  const [index, setIndex] = useState(() => focusWeekIndex(plan));
+export function PlanView({
+  plan,
+  form,
+  gecmis,
+  itra,
+  defter,
+  onDefter,
+  onEdit,
+}: {
+  plan: Plan;
+  form: FormValues;
+  gecmis: GecmisYaris[];
+  itra: ItraProfil;
+  defter: DefterSatir[];
+  onDefter: (rows: DefterSatir[]) => void;
+  onEdit: () => void;
+}) {
+  const todayISO = formatISODate(calendarToday());
+  const view = useMemo(() => adaptPlan(plan, defter, todayISO), [plan, defter, todayISO]);
+  const shown = view.plan;
+  const [index, setIndex] = useState(() => focusWeekIndex(shown));
   const [pdfError, setPdfError] = useState("");
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
+  const [fileNote, setFileNote] = useState("");
   const touchX = useRef<number | null>(null);
 
   useEffect(() => {
     setIndex(focusWeekIndex(plan));
   }, [plan]);
 
-  const week = plan.haftalar[index] ?? plan.haftalar[0];
-  const today = todaySession(plan);
-  const countdown = raceCountdown(plan.yarisTarihi);
-  const maxLong = Math.max(...plan.haftalar.filter((item) => !item.gunler.some((g) => g.tip === "yaris")).map((item) => item.uzunKm));
-  const maxKm = Math.max(...plan.haftalar.map((item) => item.kmToplam), 1);
-  const maxVert = Math.max(...plan.haftalar.map((item) => item.irtifaHedefM ?? 0), 1);
-  const hasVert = plan.haftalar.some((item) => (item.irtifaHedefM ?? 0) > 0);
+  const week = shown.haftalar[index] ?? shown.haftalar[0];
+  const today = todaySession(shown);
+  const countdown = raceCountdown(shown.yarisTarihi);
+  const maxLong = Math.max(...shown.haftalar.filter((item) => !item.gunler.some((g) => g.tip === "yaris")).map((item) => item.uzunKm));
+  const maxKm = Math.max(...shown.haftalar.map((item) => item.kmToplam), 1);
+  const maxVert = Math.max(...shown.haftalar.map((item) => item.irtifaHedefM ?? 0), 1);
+  const hasVert = shown.haftalar.some((item) => (item.irtifaHedefM ?? 0) > 0);
+  const due = shown.haftalar.flatMap((item) => item.gunler).filter((seans) => seans.tip !== "dinlenme" && seans.tarih <= todayISO);
+  const doneCount = due.filter((seans) => defter.some((row) => row.tarih === seans.tarih && row.tip === seans.tip && row.yapildi)).length;
+  const progress = due.length ? Math.round((100 * doneCount) / due.length) : 0;
 
   async function onPdf() {
     setBusy(true);
     setPdfError("");
     try {
       const { downloadPlanPdf } = await import("../domain/pdf");
-      await downloadPlanPdf(plan);
+      await downloadPlanPdf(shown);
     } catch {
       setPdfError("PDF oluşturulamadı. Sayfayı yenileyip tekrar dene.");
     } finally {
@@ -73,7 +103,27 @@ export function PlanView({ plan, onEdit }: { plan: Plan; onEdit: () => void }) {
   }
 
   function go(next: number) {
-    setIndex(Math.min(plan.haftalar.length - 1, Math.max(0, next)));
+    setIndex(Math.min(shown.haftalar.length - 1, Math.max(0, next)));
+  }
+
+  function writeRow(seans: Seans, patch: Partial<DefterSatir>) {
+    const current = defter.find((row) => row.tarih === seans.tarih && row.tip === seans.tip);
+    const base: DefterSatir = current ?? {
+      tarih: seans.tarih,
+      tip: seans.tip,
+      yapildi: false,
+      km: null,
+      dPlusM: null,
+      sureDk: null,
+      his: null,
+      agri: false,
+      not: "",
+      kaynak: "manuel",
+    };
+    const next = { ...base, ...patch, tarih: seans.tarih, tip: seans.tip };
+    const index = defter.findIndex((row) => row.tarih === seans.tarih && row.tip === seans.tip);
+    if (index < 0) onDefter([...defter, next]);
+    else onDefter(defter.map((row, i) => (i === index ? next : row)));
   }
 
   return (
@@ -97,8 +147,10 @@ export function PlanView({ plan, onEdit }: { plan: Plan; onEdit: () => void }) {
         </div>
       </div>
       {pdfError && <p className="form-error">{pdfError}</p>}
+      <ShareBar plan={shown} form={form} gecmis={gecmis} itra={itra} />
+      <AdaptNotice view={view} />
 
-      <TodayCard plan={plan} today={today} countdown={countdown} onOpenWeek={setIndex} />
+      <TodayCard plan={shown} today={today} countdown={countdown} onOpenWeek={setIndex} />
 
       {plan.uyarilar.length > 0 && (
         <ul className="warnings">
@@ -111,7 +163,7 @@ export function PlanView({ plan, onEdit }: { plan: Plan; onEdit: () => void }) {
       <dl className="stats">
         <div>
           <dt>Pik hacim</dt>
-          <dd>{trimKm(plan.planlananPikKm)} km</dd>
+          <dd>{trimKm(shown.planlananPikKm)} km</dd>
         </div>
         <div>
           <dt>En uzun antrenman</dt>
@@ -148,7 +200,7 @@ export function PlanView({ plan, onEdit }: { plan: Plan; onEdit: () => void }) {
           <p className="fine">{hasVert ? "Mavi kilometre, turuncu irtifa hedefi. Bir haftaya dokununca o hafta açılır." : "Bu planda haftalık D+ hedefi yok; çubuklar kilometreyi gösterir."}</p>
         </div>
         <div className="week-chart" role="list" aria-label="Haftalık kilometre ve irtifa" data-testid="week-chart">
-          {plan.haftalar.map((item, i) => (
+          {shown.haftalar.map((item, i) => (
             <button
               key={item.no}
               type="button"
@@ -178,10 +230,10 @@ export function PlanView({ plan, onEdit }: { plan: Plan; onEdit: () => void }) {
         <button type="button" className="ghost" onClick={() => go(index - 1)} disabled={index === 0}>
           Önceki hafta
         </button>
-        <button type="button" className="ghost" onClick={() => setIndex(focusWeekIndex(plan))}>
+        <button type="button" className="ghost" onClick={() => setIndex(focusWeekIndex(shown))}>
           Bu hafta
         </button>
-        <button type="button" className="ghost" onClick={() => go(index + 1)} disabled={index >= plan.haftalar.length - 1}>
+        <button type="button" className="ghost" onClick={() => go(index + 1)} disabled={index >= shown.haftalar.length - 1}>
           Sonraki hafta
         </button>
       </div>
@@ -209,6 +261,7 @@ export function PlanView({ plan, onEdit }: { plan: Plan; onEdit: () => void }) {
             {week.toparlanma ? " · toparlanma" : ""}
           </p>
           <p className="mix">{week.mixEtiket}</p>
+          <NedenList notes={haftaNeden(week)} />
           <p className="kmline">
             Antrenman {trimKm(week.kmAntrenman)} km
             {week.gunler.some((g) => g.tip === "yaris") ? ` + yarış ${trimKm(plan.mesafeKm)} km` : ` · toplam ${trimKm(week.kmToplam)} km`}
@@ -231,6 +284,10 @@ export function PlanView({ plan, onEdit }: { plan: Plan; onEdit: () => void }) {
                 <p>{measure(seans)}</p>
                 <p className="zone-line">{seans.yogunluk}</p>
                 {seans.notlar ? <p className="fine">{seans.notlar}</p> : null}
+                <NedenList notes={seansNeden(seans.tip) ? [seansNeden(seans.tip)!] : []} />
+                {seans.tip !== "dinlenme" && (
+                  <SessionTools plan={shown} seans={seans} row={defter.find((item) => item.tarih === seans.tarih && item.tip === seans.tip)} onChange={(patch) => writeRow(seans, patch)} />
+                )}
               </li>
             );
           })}
@@ -242,6 +299,9 @@ export function PlanView({ plan, onEdit }: { plan: Plan; onEdit: () => void }) {
           ))}
         </ul>
       </article>
+
+      <CompareChart plan={plan} shown={shown} defter={defter} />
+      <LogBook plan={shown} original={plan} defter={defter} progress={progress} fileNote={fileNote} onFile={setFileNote} onDefter={onDefter} />
 
       <div className="pace-card">
         <h3>Tempo bölgeleri</h3>
@@ -374,6 +434,246 @@ function Appendix({ title, lines, query }: { title: string; lines: string[]; que
         ))}
       </ul>
     </details>
+  );
+}
+
+function AdaptNotice({ view }: { view: ReturnType<typeof adaptPlan> }) {
+  if (!view.notlar.length && !view.ayniMetin && !view.agri && view.kacan.length === 0) return null;
+  return (
+    <article className="adapt-notice" data-testid="adapt-notice">
+      <h3>Programdaki değişiklik</h3>
+      {view.agri && (
+        <p>
+          Ağrı işaretledin. Antrenmanı kes ve dinlen. Ağrı sürerse bir doktora veya fizyoterapiste danış. Yaklaşan antrenmanların hacmi, sitedeki güvenlik
+          uygulamasıyla yaklaşık %20 azaltıldı.
+        </p>
+      )}
+      {view.kacan.length > 0 && (
+        <p>
+          {view.kacan.length} seans işaretsiz kaldı. Kaçan seans ertesi güne eklenmez. Sonraki antrenman plana göre yapılır.
+          {view.kacan.slice(0, 3).map((item) => ` ${formatTrShort(item.tarih)} ${item.baslik}.`)}
+        </p>
+      )}
+      {view.ayniMetin && <p>{view.ayniMetin}</p>}
+      {view.notlar.length > 0 && (
+        <ul>
+          {view.notlar.map((note) => (
+            <li key={note.haftaNo}>
+              Hafta {note.haftaNo}: {trimKm(note.onceKm)} km → {trimKm(note.sonraKm)} km. {note.neden}
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  );
+}
+
+function NedenList({ notes }: { notes: { metin: string; kitap: boolean }[] }) {
+  if (!notes.length) return null;
+  return (
+    <details className="why">
+      <summary>Neden böyle?</summary>
+      {notes.map((note) => (
+        <p key={note.metin}>
+          <small>{note.kitap ? "Kitaptan" : "Planlama notu"}</small> {note.metin}
+        </p>
+      ))}
+    </details>
+  );
+}
+
+function SessionTools({ plan, seans, row, onChange }: { plan: Plan; seans: Seans; row: DefterSatir | undefined; onChange: (patch: Partial<DefterSatir>) => void }) {
+  const share = sessionShare(plan, seans);
+  return (
+    <div className="session-tools">
+      <label className="check">
+        <input type="checkbox" checked={Boolean(row?.yapildi)} onChange={(event) => onChange({ yapildi: event.target.checked, kaynak: row?.kaynak ?? "manuel" })} />
+        Yaptım
+      </label>
+      <a href={share.google} target="_blank" rel="noreferrer">
+        Google Takvim'e ekle
+      </a>
+      <button type="button" className="ghost" onClick={() => downloadText(`peykrun-${seans.tarih}.txt`, share.text, "text/plain")}>
+        Metin
+      </button>
+      <button type="button" className="ghost" onClick={() => downloadText(`peykrun-${seans.tarih}.tcx`, share.tcx, "application/vnd.garmin.tcx+xml")}>
+        TCX
+      </button>
+      <details>
+        <summary>Deftere yaz</summary>
+        <div className="grid">
+          <label className="field">
+            <span>Km</span>
+            <input inputMode="decimal" value={row?.km ?? ""} onChange={(event) => onChange({ km: parseDecimal(event.target.value), yapildi: true })} />
+          </label>
+          <label className="field">
+            <span>D+</span>
+            <input inputMode="decimal" value={row?.dPlusM ?? ""} onChange={(event) => onChange({ dPlusM: event.target.value.trim() ? Math.round(parseDecimal(event.target.value) ?? 0) : null, yapildi: true })} />
+          </label>
+          <label className="field">
+            <span>Süre</span>
+            <input placeholder="55:00" value={row?.sureDk ? formatSure(row.sureDk) : ""} onChange={(event) => onChange({ sureDk: parseSure(event.target.value, row?.km ?? seans.mesafeKm), yapildi: true })} />
+          </label>
+          <label className="field">
+            <span>Not</span>
+            <input value={row?.not ?? ""} maxLength={240} onChange={(event) => onChange({ not: event.target.value })} />
+          </label>
+        </div>
+        <div className="feel">
+          <span>His</span>
+          {([1, 2, 3, 4, 5] as const).map((n) => (
+            <button key={n} type="button" className={row?.his === n ? "ghost on" : "ghost"} onClick={() => onChange({ his: n })}>
+              {n}
+            </button>
+          ))}
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={Boolean(row?.agri)} onChange={(event) => onChange({ agri: event.target.checked })} />
+          Ağrı var
+        </label>
+      </details>
+    </div>
+  );
+}
+
+function CompareChart({ plan, shown, defter }: { plan: Plan; shown: Plan; defter: DefterSatir[] }) {
+  const max = Math.max(...plan.haftalar.map((week) => week.kmAntrenman), 1);
+  return (
+    <div className="chart-block" data-testid="compare-chart">
+      <div className="chart-head">
+        <h3>Planlanan ve yapılan</h3>
+        <p className="fine">Mavi özgün plan, yeşil deftere yazdığın kilometre. Yaptım işaretli ve km boşsa o seansın planlanan km'si sayılır.</p>
+      </div>
+      <div className="week-chart compare">
+        {plan.haftalar.map((week, i) => {
+          const actual = actualOf(week, defter);
+          const adapted = shown.haftalar[i]?.kmAntrenman ?? week.kmAntrenman;
+          return (
+            <div key={week.no} className="compare-col">
+              <span className="bars">
+                <span className="bar km" style={{ height: `${Math.max(4, (week.kmAntrenman / max) * 100)}%` }} />
+                <span className="bar done" style={{ height: `${Math.max(actual > 0 ? 4 : 0, (actual / max) * 100)}%` }} />
+              </span>
+              <small>
+                {week.no}
+                {Math.abs(adapted - week.kmAntrenman) >= 0.4 ? `→${trimKm(adapted)}` : ""}
+              </small>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function actualOf(week: Plan["haftalar"][number], defter: DefterSatir[]): number {
+  return week.gunler.reduce((sum, seans) => {
+    if (seans.tip === "dinlenme") return sum;
+    const row = defter.find((item) => item.tarih === seans.tarih && item.tip === seans.tip);
+    if (!row?.yapildi) return sum;
+    return sum + (row.km == null ? seans.mesafeKm ?? 0 : row.km);
+  }, 0);
+}
+
+function LogBook({
+  plan,
+  original,
+  defter,
+  progress,
+  fileNote,
+  onFile,
+  onDefter,
+}: {
+  plan: Plan;
+  original: Plan;
+  defter: DefterSatir[];
+  progress: number;
+  fileNote: string;
+  onFile: (note: string) => void;
+  onDefter: (rows: DefterSatir[]) => void;
+}) {
+  async function onUpload(file: File | null) {
+    if (!file) return;
+    const lower = file.name.toLowerCase();
+    const data = lower.endsWith(".fit") ? new Uint8Array(await file.arrayBuffer()) : await file.text();
+    const parsed = parseActivity(file.name, data);
+    if (!parsed.ok) {
+      onFile(parsed.error);
+      return;
+    }
+    const match = plan.haftalar.flatMap((week) => week.gunler).find((seans) => seans.tip !== "dinlenme" && parsed.value.tarih && seans.tarih === parsed.value.tarih);
+    if (!match) {
+      onFile(`Dosya ${parsed.value.mesafeKm} km okundu${parsed.value.tarih ? `, tarih ${parsed.value.tarih}` : ""}. Bu tarih programdaki bir antrenmana denk gelmiyor; km'yi ilgili seansa elle yaz.`);
+      return;
+    }
+    const next: DefterSatir = {
+      tarih: match.tarih,
+      tip: match.tip,
+      yapildi: true,
+      km: parsed.value.mesafeKm,
+      dPlusM: parsed.value.dPlusM,
+      sureDk: parsed.value.sureDk,
+      his: null,
+      agri: false,
+      not: file.name,
+      kaynak: "dosya",
+    };
+    const index = defter.findIndex((row) => row.tarih === next.tarih && row.tip === next.tip);
+    onDefter(index < 0 ? [...defter, next] : defter.map((row, i) => (i === index ? { ...row, ...next, his: row.his, agri: row.agri } : row)));
+    onFile(`${file.name}: ${parsed.value.mesafeKm} km, ${match.gun} gününe yazıldı.`);
+  }
+
+  return (
+    <section id="defter-yazdir" data-testid="training-log">
+      <h3>Antrenman defteri</h3>
+      <p>
+        Bugüne kadar {progress}% işaretlendi. {defterBaslik(plan, defter)}
+      </p>
+      <div className="submit-row no-print">
+        <button type="button" className="ghost" onClick={() => downloadText("peykrun-defter.csv", defterCsv(original, defter), "text/csv;charset=utf-8")}>
+          Excel (CSV)
+        </button>
+        <button type="button" className="ghost" onClick={() => window.print()}>
+          PDF / yazdır
+        </button>
+        <label className="ghost file-btn">
+          GPX veya FIT yükle
+          <input
+            type="file"
+            accept=".gpx,.fit,.kml,application/gpx+xml"
+            data-testid="activity-file"
+            onChange={(event) => {
+              const file = event.target.files?.[0] ?? null;
+              void onUpload(file);
+              event.target.value = "";
+            }}
+          />
+        </label>
+      </div>
+      {fileNote ? <p className="fine">{fileNote}</p> : null}
+      <table className="log-table">
+        <thead>
+          <tr>
+            <th>Tarih</th>
+            <th>Seans</th>
+            <th>Km</th>
+            <th>His</th>
+            <th>Ağrı</th>
+          </tr>
+        </thead>
+        <tbody>
+          {defter.map((row) => (
+            <tr key={`${row.tarih}-${row.tip}`}>
+              <td>{formatTrShort(row.tarih)}</td>
+              <td>{row.tip}</td>
+              <td>{row.km ?? "—"}</td>
+              <td>{row.his ?? "—"}</td>
+              <td>{row.agri ? "evet" : "hayır"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 

@@ -51,6 +51,25 @@ export interface GecmisYaris {
   itra: number | null;
 }
 
+/** Profile link the runner pastes. Never fetched. The index is typed by hand and is not a pace input. */
+export interface ItraProfil {
+  url: string;
+  puan: number | null;
+}
+
+export interface DefterSatir {
+  tarih: string;
+  tip: SeansTip;
+  yapildi: boolean;
+  km: number | null;
+  dPlusM: number | null;
+  sureDk: number | null;
+  his: 1 | 2 | 3 | 4 | 5 | null;
+  agri: boolean;
+  not: string;
+  kaynak: "manuel" | "dosya" | "strava";
+}
+
 export interface Tahmin {
   eforKm: number;
   dakika: number;
