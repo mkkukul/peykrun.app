@@ -145,17 +145,17 @@ export function MountainGain({ id, label, value, onChange, error, hint, compact 
             }
           }}
         >
-          <rect width="360" height="168" fill="#eef4fb" />
-          <path d={`M ${ridge} L 344 158 L 18 158 Z`} fill="#d7e4f4" />
-          <path d={`M ${climbed} L ${runner.x.toFixed(1)} 158 L 18 158 Z`} fill="#c5d7ef" />
-          <path d={`M ${ridge}`} fill="none" stroke="#0a2a66" strokeWidth="3" strokeLinejoin="round" />
+          <rect width="360" height="168" fill="var(--svg-bg)" />
+          <path d={`M ${ridge} L 344 158 L 18 158 Z`} fill="var(--svg-fill)" />
+          <path d={`M ${climbed} L ${runner.x.toFixed(1)} 158 L 18 158 Z`} fill="var(--svg-fill-2)" />
+          <path d={`M ${ridge}`} fill="none" stroke="var(--svg-stroke)" strokeWidth="3" strokeLinejoin="round" />
           <g transform={`translate(344 16)`} className={planted ? "flag on" : "flag"}>
-            <line x1="0" y1="0" x2="0" y2="18" stroke="#0a2a66" strokeWidth="2" />
-            <path d="M0 0 L16 -2 L0 8 Z" fill={planted ? "#f57c00" : "#b7c4d6"} />
+            <line x1="0" y1="0" x2="0" y2="18" stroke="var(--svg-stroke)" strokeWidth="2" />
+            <path d="M0 0 L16 -2 L0 8 Z" fill={planted ? "var(--lime)" : "var(--svg-muted)"} />
           </g>
           <g className="runner" transform={`translate(${runner.x.toFixed(1)} ${runner.y.toFixed(1)})`}>
-            <circle cx="0" cy="-10" r="4.2" fill="#0a2a66" />
-            <path d="M0 -6 L0 2 M0 -2 L-6 2 M0 -2 L6 -6 M0 2 L-4 10 M0 2 L4 9" stroke="#f57c00" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="0" cy="-10" r="4.2" fill="var(--svg-stroke)" />
+            <path d="M0 -6 L0 2 M0 -2 L-6 2 M0 -2 L6 -6 M0 2 L-4 10 M0 2 L4 9" stroke="var(--lime)" strokeWidth="2" strokeLinecap="round" />
           </g>
         </svg>
         <label className="mountain-readout" htmlFor={id}>
