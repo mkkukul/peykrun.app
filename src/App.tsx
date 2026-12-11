@@ -1,16 +1,46 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { About } from "./components/About";
 import { FormPanel } from "./components/FormPanel";
 import { PlanView } from "./components/PlanView";
 import { calendarToday } from "./domain/dates";
 import { generatePlan } from "./domain/generate";
-import type { FormValues, Plan } from "./domain/types";
+import type { CourseStats } from "./domain/gpx";
+import { applyPastRaces } from "./domain/past";
+import { clearKayit, loadKayit, saveKayit } from "./domain/storage";
+import type { FormValues, GecmisYaris, Plan } from "./domain/types";
 import { emptyForm, validate, type FieldErrors } from "./domain/validate";
 
 export function App() {
   const [form, setForm] = useState<FormValues>(emptyForm);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [plan, setPlan] = useState<Plan | null>(null);
+  const [gecmis, setGecmis] = useState<GecmisYaris[]>([]);
+  const [parkur, setParkur] = useState<CourseStats | null>(null);
+  const [savedAt, setSavedAt] = useState("");
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const saved = loadKayit();
+    if (saved) {
+      setForm(saved.form);
+      setPlan(saved.plan);
+      setGecmis(saved.gecmis);
+      setParkur(saved.parkur);
+      setSavedAt(saved.savedAt);
+    }
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const blank = !plan && gecmis.length === 0 && !parkur && sameForm(form, emptyForm());
+    if (blank) {
+      clearKayit();
+      return;
+    }
+    saveKayit({ form, plan, gecmis, parkur });
+    setSavedAt(new Date().toISOString());
+  }, [ready, form, plan, gecmis, parkur]);
 
   function update<K extends keyof FormValues>(key: K, value: FormValues[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -22,6 +52,25 @@ export function App() {
     });
   }
 
+  function patch(partial: Partial<FormValues>) {
+    setForm((prev) => ({ ...prev, ...partial }));
+    setErrors((prev) => {
+      const next = { ...prev };
+      for (const key of Object.keys(partial) as (keyof FormValues)[]) delete next[key];
+      return next;
+    });
+  }
+
+  function reset() {
+    setForm(emptyForm());
+    setErrors({});
+    setPlan(null);
+    setGecmis([]);
+    setParkur(null);
+    clearKayit();
+    setSavedAt("");
+  }
+
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     const today = calendarToday();
@@ -29,11 +78,12 @@ export function App() {
     setErrors(result.errors);
     if (!result.value) {
       requestAnimationFrame(() => {
-        document.querySelector(".field.bad")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        document.querySelector(".field.bad, .cards.bad")?.scrollIntoView({ behavior: "smooth", block: "center" });
       });
       return;
     }
-    setPlan(generatePlan(result.value, { today }));
+    const input = applyPastRaces(result.value, gecmis);
+    setPlan(generatePlan(input, { today, inisM: parkur?.dMinusM }));
     requestAnimationFrame(() => {
       document.getElementById("program")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -68,7 +118,20 @@ export function App() {
           <Elevation />
         </section>
 
-        <FormPanel form={form} errors={errors} onChange={update} onSubmit={onSubmit} />
+        <FormPanel
+          form={form}
+          errors={errors}
+          gecmis={gecmis}
+          parkur={parkur}
+          savedAt={savedAt}
+          onChange={update}
+          onPatch={patch}
+          onErrors={setErrors}
+          onGecmis={setGecmis}
+          onParkur={setParkur}
+          onSubmit={onSubmit}
+          onReset={reset}
+        />
         {plan && <PlanView plan={plan} onEdit={() => document.getElementById("basla")?.scrollIntoView({ behavior: "smooth" })} />}
         <About />
       </main>
@@ -81,6 +144,10 @@ export function App() {
       </footer>
     </>
   );
+}
+
+function sameForm(a: FormValues, b: FormValues): boolean {
+  return (Object.keys(b) as (keyof FormValues)[]).every((key) => a[key] === b[key]);
 }
 
 function Elevation() {

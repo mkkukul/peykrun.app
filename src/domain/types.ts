@@ -37,6 +37,25 @@ export type EtapKind = "temel" | "etap1" | "etap2" | "etap3";
 export interface Performans {
   km: number;
   dakika: number;
+  /** Climbing on the reference race, when the athlete entered it. Used only for the finish estimate. */
+  dPlusM?: number;
+}
+
+export interface GecmisYaris {
+  id: string;
+  ad: string;
+  tarih: string;
+  mesafeKm: number;
+  dPlusM: number | null;
+  sureDakika: number | null;
+  itra: number | null;
+}
+
+export interface Tahmin {
+  eforKm: number;
+  dakika: number;
+  tempoDkPerKm: number;
+  metin: string;
 }
 
 /** Raw form values, before validation. */
@@ -67,6 +86,8 @@ export interface FormValues {
   kamp: "" | "evet" | "hayir";
   yalinAyak: "" | "evet" | "hayir";
   hedef: "" | Hedef;
+  hedefSure: string;
+  seciliYarisId: string;
 }
 
 export interface AthleteInput {
@@ -94,6 +115,7 @@ export interface AthleteInput {
   kamp: boolean;
   yalinAyak: boolean;
   hedef: Hedef;
+  hedefSureDk?: number;
 }
 
 export interface Uyari {
@@ -167,6 +189,8 @@ export interface Plan {
   planlananPikKm: number;
   uyarilar: Uyari[];
   pace: PaceBilgisi;
+  tahmin?: Tahmin | null;
+  hedefSureDk?: number | null;
   haftalar: Hafta[];
   ekler: Ekler;
   /** Internal ids. Not shown as book citations. */

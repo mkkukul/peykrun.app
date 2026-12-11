@@ -1,8 +1,9 @@
 import { KAYNAK_DISI_IDLERI, KITAP, scaledPeaks, SEVIYE_ETIKET, specById, trimKm, ZEMIN_ETIKET } from "./constants";
 import { diffDays, formatISODate, parseISODate, planWindow, weekdayIndex } from "./dates";
+import { finishEstimate } from "./estimate";
 import { buildPace } from "./paces";
 import { buildWeekSessions, isHard, isKampWindow, type WeekContext } from "./sessions";
-import type { AthleteInput, Ekler, Hafta, Plan, Uyari } from "./types";
+import type { AthleteInput, Ekler, Hafta, Level, Plan, Uyari } from "./types";
 import {
   buildLongTargets,
   buildPhases,
@@ -17,6 +18,8 @@ import {
 
 export interface GenerateOptions {
   today?: Date;
+  /** Descent from an uploaded course, shown on the estimate. Not a book input. */
+  inisM?: number | null;
 }
 
 export function generatePlan(input: AthleteInput, options: GenerateOptions = {}): Plan {
@@ -208,7 +211,7 @@ export function generatePlan(input: AthleteInput, options: GenerateOptions = {})
       barefoot: input.yalinAyak && window.weeks >= 6,
       altitude,
       kampWindow: isKampWindow(i, window.weeks, altitude, input.kamp),
-      vertM: weekVert(input.yukseltiM, input.zemin, volumes[i], peak.peak, phase.toparlanma, phase.taper),
+      vertM: weekVert(input.yukseltiM, input.zemin, volumes[i], peak.peak, phase.toparlanma, phase.taper, level),
       easyMin: pace.kolayDkPerKm,
     };
     if (raceWeek) ctx.targetKm = Math.min(8, Math.max(3, volumes[i]));
@@ -265,6 +268,8 @@ export function generatePlan(input: AthleteInput, options: GenerateOptions = {})
     planlananPikKm: roundHalf(planlananPik),
     uyarilar,
     pace,
+    tahmin: finishEstimate(input, options.inisM),
+    hedefSureDk: input.hedefSureDk ?? null,
     haftalar,
     ekler: buildEkler(input, altitude),
     kaynakDisi: [...KAYNAK_DISI_IDLERI],
@@ -291,10 +296,19 @@ function odak(phase: { kind: Hafta["etap"]; taper: boolean; toparlanma: boolean 
   return "Hız ve keskinlik";
 }
 
-function weekVert(raceVert: number, zemin: AthleteInput["zemin"], weekKm: number, peak: number, recovery: boolean, taper: boolean): number | null {
+function weekVert(
+  raceVert: number,
+  zemin: AthleteInput["zemin"],
+  weekKm: number,
+  peak: number,
+  recovery: boolean,
+  taper: boolean,
+  level: Level,
+): number | null {
   if (zemin === "asfalt" && raceVert < 400) return null;
+  const pay = level === "baslangic" ? 0.35 : level === "ileri" ? 0.72 : 0.55;
   const base = raceVert > 0 ? raceVert : zemin === "dag" ? 1800 : 700;
-  let vert = Math.min(2500, Math.max(200, base * 0.55)) * (weekKm / Math.max(peak, 1));
+  let vert = Math.min(2500, Math.max(200, base * pay)) * (weekKm / Math.max(peak, 1));
   if (recovery) vert *= 0.7;
   if (taper) vert *= 0.4;
   return Math.max(0, Math.round(vert / 10) * 10);

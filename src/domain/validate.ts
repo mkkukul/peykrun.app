@@ -1,5 +1,6 @@
 import { mesafeEtiket, specById } from "./constants";
 import { formatISODate, parseISODate, planWindow } from "./dates";
+import { parseDecimal, parseSure } from "./time";
 import type { AthleteInput, FormValues, MesafeId } from "./types";
 
 export type FieldErrors = Partial<Record<keyof FormValues | "form", string>>;
@@ -7,23 +8,7 @@ export type FieldErrors = Partial<Record<keyof FormValues | "form", string>>;
 const MESAFE_IDS: MesafeId[] = ["5K", "10K", "21K", "30K", "42K", "patika-15-30", "50K", "60-70K", "100K", "120K", "160K+", "diger"];
 
 function num(raw: string): number | null {
-  const t = raw.trim().replace(",", ".");
-  if (!t) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
-}
-
-function parseSure(raw: string): number | null {
-  const t = raw.trim();
-  if (!t) return null;
-  if (t.includes(":")) {
-    const bits = t.split(":").map((x) => Number(x));
-    if (bits.some((n) => !Number.isFinite(n) || n < 0)) return null;
-    if (bits.length === 2) return bits[0] * 60 + bits[1];
-    if (bits.length === 3) return bits[0] * 60 + bits[1] + bits[2] / 60;
-    return null;
-  }
-  return num(t);
+  return parseDecimal(raw);
 }
 
 export function emptyForm(): FormValues {
@@ -54,6 +39,8 @@ export function emptyForm(): FormValues {
     kamp: "",
     yalinAyak: "",
     hedef: "bitirmek",
+    hedefSure: "",
+    seciliYarisId: "",
   };
 }
 
@@ -153,14 +140,26 @@ export function validate(form: FormValues, today: Date): { errors: FieldErrors; 
   const pSureRaw = form.performansSure.trim();
   if (pKmRaw || pSureRaw) {
     const pKm = num(pKmRaw);
-    const pMin = parseSure(pSureRaw);
+    const pMin = parseSure(pSureRaw, pKm);
     if (pKm === null || pKm < 1 || pKm > 100) errors.performansMesafe = "Performans mesafesi 1–100 km olmalı.";
-    if (pMin === null || pMin <= 0) errors.performansSure = "Süreyi dk olarak veya ss:dd biçiminde yaz.";
+    if (pMin === null || pMin <= 0) errors.performansSure = "Süreyi dakika, 55:00 (dk:sn) veya 5:30:00 (sa:dk:sn) olarak yaz.";
     if (pKm && pMin && pKm > 0) {
       const pace = pMin / pKm;
       if (pace < 2.5) errors.performansSure = "Bu süre gerçekçi görünmüyor, kontrol et.";
       else if (pace > 15) errors.performansSure = "Tempo çok yavaş görünüyor; dakikayı kontrol et.";
       else performans = { km: pKm, dakika: pMin };
+    }
+  }
+
+  let hedefSureDk: number | undefined;
+  if (form.hedef === "sure" && form.hedefSure.trim()) {
+    const hedefDk = parseSure(form.hedefSure, mesafeKm || null);
+    if (hedefDk === null || hedefDk <= 0) errors.hedefSure = "Süreyi 55:00, 3:45:00 veya 5:30:00 biçiminde yaz.";
+    else if (mesafeKm > 0) {
+      const pace = hedefDk / mesafeKm;
+      if (pace < 2.5) errors.hedefSure = "Bu süre gerçekçi görünmüyor, kontrol et.";
+      else if (pace > 15) errors.hedefSure = "Tempo çok yavaş görünüyor; dakikayı kontrol et.";
+      else hedefSureDk = hedefDk;
     }
   }
 
@@ -202,6 +201,7 @@ export function validate(form: FormValues, today: Date): { errors: FieldErrors; 
     kamp: form.kamp === "evet",
     yalinAyak: form.yalinAyak === "evet",
     hedef: form.hedef === "sure" ? "sure" : "bitirmek",
+    hedefSureDk,
   };
   return { errors, value };
 }

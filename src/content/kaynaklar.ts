@@ -33,6 +33,7 @@ export const VARSAYILAN_KURALLAR: KaynakSatir[] = [
   { id: "taper", metin: "Yarış öncesi kısaltma: 5–21K için yaklaşık 1 hafta, maraton ve ultra için 2–3 hafta. Kitap yönü verir, gün sayısı vermez." },
   { id: "yurukos", metin: "Hiç koşmamış sporcu için yürü-koş başlangıcı. Kitaplarda bu dizilim yok; yokuş başlangıcı ve yalın ayak alışması vardır." },
   { id: "olcek", metin: "5K, 10K ve ara mesafelerin seans uzunlukları, ultra merdiveninden aşağı ölçeklenir. Kitaplar bu mesafeleri ayrı işlemez." },
-  { id: "irtifaHedef", metin: "Haftalık irtifa kazanımı hedefi, parkur yükseltisine göre bir planlama ölçüsüdür. Kitap ölçmeyi söyler, haftalık metre kotası vermez." },
+  { id: "irtifaHedef", metin: "Haftalık irtifa kazanımı hedefi, parkur yükseltisine ve seviyeye göre ölçeklenir: başlangıçta daha alçak, ileri seviyede daha yüksek. Kitap ölçmeyi söyler, haftalık metre kotası vermez." },
+  { id: "efor", metin: "Bitiş süresi tahmini, mesafeye her 100 m tırmanış için yaklaşık 1 km ekleyen efor mesafesi ve Riegel ölçeğidir. Tahmindir. Kitaplarda bu formül yoktur." },
   { id: "saglikHacim", metin: "50 yaş üstü veya sağlık notunda hacmin yaklaşık %20 azaltılması bir güvenlik uygulamasıdır." },
 ];

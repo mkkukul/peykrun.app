@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Peykrun">
+  <trk>
+    <name>Ornek parkur</name>
+    <trkseg>
+    <trkpt lat="38.630000" lon="34.850000"><ele>100</ele></trkpt>
+    <trkpt lat="38.638993" lon="34.850000"><ele>180</ele></trkpt>
+    <trkpt lat="38.647986" lon="34.850000"><ele>280</ele></trkpt>
+    <trkpt lat="38.656980" lon="34.850000"><ele>400</ele></trkpt>
+    <trkpt lat="38.665973" lon="34.850000"><ele>540</ele></trkpt>
+    <trkpt lat="38.674966" lon="34.850000"><ele>700</ele></trkpt>
+    <trkpt lat="38.683959" lon="34.850000"><ele>860</ele></trkpt>
+    <trkpt lat="38.692953" lon="34.850000"><ele>1000</ele></trkpt>
+    <trkpt lat="38.701946" lon="34.850000"><ele>1000</ele></trkpt>
+    <trkpt lat="38.710939" lon="34.850000"><ele>1000</ele></trkpt>
+    <trkpt lat="38.719932" lon="34.850000"><ele>920</ele></trkpt>
+    <trkpt lat="38.728925" lon="34.850000"><ele>820</ele></trkpt>
+    <trkpt lat="38.737919" lon="34.850000"><ele>700</ele></trkpt>
+    <trkpt lat="38.746912" lon="34.850000"><ele>580</ele></trkpt>
+    <trkpt lat="38.755905" lon="34.850000"><ele>480</ele></trkpt>
+    <trkpt lat="38.764898" lon="34.850000"><ele>400</ele></trkpt>
+    <trkpt lat="38.773891" lon="34.850000"><ele>340</ele></trkpt>
+    <trkpt lat="38.782885" lon="34.850000"><ele>300</ele></trkpt>
+    <trkpt lat="38.791878" lon="34.850000"><ele>280</ele></trkpt>
+    <trkpt lat="38.800871" lon="34.850000"><ele>260</ele></trkpt>
+    <trkpt lat="38.809864" lon="34.850000"><ele>240</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
