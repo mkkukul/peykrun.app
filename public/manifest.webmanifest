@@ -1,0 +1,15 @@
+{
+  "name": "Peykrun",
+  "short_name": "Peykrun",
+  "description": "Kemal Kukul'un yöntemiyle kişisel koşu programı",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "tr",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0a2a66",
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Peykrun — Kemal Kukul'un yöntemiyle kişisel koşu programı</title>
+    <meta
+      name="description"
+      content="Peykrun, Kemal Kukul'un yöntemiyle 5K'dan ultraya kişisel koşu programı kurar. Formu doldur, hafta hafta planını gör, PDF indir."
+    />
+    <meta name="theme-color" content="#0A2A66" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      try {
+        var tema = localStorage.getItem("peykrun.tema");
+        var koyu = tema === "dark" || (tema !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (koyu) document.documentElement.dataset.theme = "dark";
+      } catch (e) {}
+    </script>
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:title" content="Peykrun" />
+    <meta
+      property="og:description"
+      content="Kemal Kukul'un yöntemiyle kişisel koşu programı. 5K'dan ultraya, tek formdan hafta hafta plan."
+    />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Peykrun" />
+    <meta
+      name="twitter:description"
+      content="Kemal Kukul'un yöntemiyle kişisel koşu programı. 5K'dan ultraya, tek formdan hafta hafta plan."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
